@@ -1,0 +1,14 @@
+{
+  "name": "pelican-coast-ride",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A procedural Three.js scene: a pelican riding a bicycle along a sunset boardwalk.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10",
+    "three": "0.169.0"
+  }
+}

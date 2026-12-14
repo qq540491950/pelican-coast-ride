@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dusk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101a2c">
+  <meta name="description" content="一只鹈鹕骑着老单车，沿着黄昏的海岸木栈道去追日落。Three.js 程序化 3D 场景。">
+  <title>海风正好 · 鹈鹕的海岸骑行</title>
+  <link rel="icon" href="data:,">
+  <style>
+/*__CSS__*/
+  </style>
+</head>
+<body>
+  <div id="scene"></div>
+  <div class="grade" aria-hidden="true"></div>
+
+  <header class="brand">
+    <div class="brand-mark" aria-hidden="true"><span>P</span></div>
+    <div class="brand-text">
+      <p class="brand-name">Pelican Coast Ride</p>
+      <p class="brand-sub">海岸线骑行日志 <span>·</span> No. 01</p>
+    </div>
+  </header>
+
+  <aside class="hud" aria-label="骑行数据">
+    <span class="hud-live"><i></i>Live</span>
+    <div class="hud-item"><strong id="hudSpeed">16.7</strong><small>km/h</small></div>
+    <span class="hud-divider" aria-hidden="true"></span>
+    <div class="hud-item hud-rpm"><strong id="hudRpm">66</strong><small>rpm</small></div>
+    <span class="hud-divider hud-rpm" aria-hidden="true"></span>
+    <div class="hud-item"><strong id="hudClock">18:42</strong><small id="hudTheme">黄昏</small></div>
+  </aside>
+
+  <main class="hero">
+    <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span><span id="heroMood">Golden hour</span>&nbsp;·&nbsp;海岸线 07</p>
+    <h1>海风正好，<br><span class="hero-accent">去追一场日落。</span></h1>
+    <p class="lede">一只鹈鹕，一辆老单车，一条没有尽头的海岸木栈道。<br>把踏频交给黄昏，把方向交给海风。</p>
+  </main>
+
+  <p class="side-note" aria-hidden="true">Procedural scene · Three.js · No models, no textures</p>
+  <p class="hint" id="hint">拖拽旋转视角&nbsp;&nbsp;·&nbsp;&nbsp;滚轮缩放&nbsp;&nbsp;·&nbsp;&nbsp;空格暂停&nbsp;&nbsp;·&nbsp;&nbsp;B 响铃</p>
+
+  <div class="dock-wrap">
+    <section class="dock" aria-label="场景控制">
+      <button class="round-btn primary" id="pauseBtn" type="button" aria-label="暂停骑行" title="暂停 / 继续（空格）">
+        <span class="icon-pause" aria-hidden="true"></span>
+      </button>
+
+      <div class="group speed-group">
+        <label for="speedRange" class="group-label">踏频</label>
+        <input id="speedRange" type="range" min="0" max="150" step="1" value="100" aria-label="踏频速度">
+        <output id="speedOut" for="speedRange">100%</output>
+      </div>
+
+      <span class="v-divider" aria-hidden="true"></span>
+
+      <div class="group">
+        <span class="group-label">天色</span>
+        <div class="seg" id="themeSeg" role="group" aria-label="天色">
+          <button type="button" data-theme="dusk" class="is-active" aria-pressed="true">黄昏</button>
+          <button type="button" data-theme="day" aria-pressed="false">晴昼</button>
+          <button type="button" data-theme="night" aria-pressed="false">星夜</button>
+        </div>
+      </div>
+
+      <span class="v-divider" aria-hidden="true"></span>
+
+      <div class="group view-group">
+        <span class="group-label">镜头</span>
+        <div class="seg" id="viewSeg" role="group" aria-label="镜头">
+          <button type="button" data-view="coast" class="is-active" aria-pressed="true">海岸</button>
+          <button type="button" data-view="front" aria-pressed="false">迎面</button>
+          <button type="button" data-view="rear" aria-pressed="false">追风</button>
+          <button type="button" data-view="close" aria-pressed="false">特写</button>
+        </div>
+      </div>
+
+      <span class="v-divider" aria-hidden="true"></span>
+
+      <button class="round-btn bell-btn" id="bellBtn" type="button" aria-label="响铃" title="响铃（B）">
+        <span class="icon-bell" aria-hidden="true"><i></i></span>
+      </button>
+    </section>
+  </div>
+
+  <div class="loader" id="loader" role="status" aria-live="polite">
+    <div class="loader-mark" aria-hidden="true">P</div>
+    <p class="loader-title">正在铺好海岸线</p>
+    <p class="loader-sub">PELICAN COAST RIDE</p>
+    <div class="loader-bar" aria-hidden="true"><i></i></div>
+  </div>
+
+  <div class="fatal" id="fatal" hidden>
+    <div class="fatal-card">
+      <p class="fatal-kicker">Scene unavailable</p>
+      <h2>海风暂时没吹过来</h2>
+      <p id="fatalMsg">场景需要支持 WebGL 2 的现代浏览器。请确认浏览器已开启硬件加速，然后重试。</p>
+      <button id="fatalRetry" type="button">重新加载</button>
+    </div>
+  </div>
+
+  <noscript>
+    <div class="fatal">
+      <div class="fatal-card">
+        <p class="fatal-kicker">JavaScript required</p>
+        <h2>需要启用 JavaScript</h2>
+        <p>这是一个实时 3D 场景，请启用 JavaScript 后刷新页面。</p>
+      </div>
+    </div>
+  </noscript>
+
+  <script>
+    window.__sceneReady = false;
+    window.__showSceneError = function (message) {
+      var fatal = document.getElementById('fatal');
+      var loader = document.getElementById('loader');
+      if (message) { document.getElementById('fatalMsg').textContent = message; }
+      if (loader) { loader.classList.add('is-done'); }
+      if (fatal) { fatal.hidden = false; }
+    };
+    document.addEventListener('DOMContentLoaded', function () {
+      var retry = document.getElementById('fatalRetry');
+      if (retry) { retry.addEventListener('click', function () { window.location.reload(); }); }
+      window.setTimeout(function () {
+        if (!window.__sceneReady) {
+          window.__showSceneError('场景加载超时。请确认浏览器已启用 JavaScript 与 WebGL，然后重新加载。');
+        }
+      }, 18000);
+    });
+    window.addEventListener('unhandledrejection', function (event) {
+      if (!window.__sceneReady) {
+        var reason = event && event.reason ? String(event.reason.message || event.reason) : '';
+        window.__showSceneError('场景初始化失败' + (reason ? '：' + reason : '') + '。请确认浏览器支持 WebGL 2 并已开启硬件加速。');
+      }
+    });
+  </script>
+
+  <!-- Three.js r169 (MIT) and its addons are bundled inline below: no network, models, textures or 2D canvases. -->
+  <script>
+/*__JS__*/
+  </script>
+</body>
+</html>
